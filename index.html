@@ -3,25 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c101b">
+<meta name="theme-color" content="#0c0a18">
 <title>Jogos 4Gamers</title>
-<link rel="icon" href="assets/logo-4gamers.png">
-<link rel="stylesheet" href="styles.css">
-<script defer src="script.js"></script>
+<link rel="icon" href="assets/brand/icone-192.png">
+<link rel="apple-touch-icon" href="assets/brand/icone-512.png">
+<link rel="stylesheet" href="assets/css/theme.css">
+<link rel="stylesheet" href="assets/css/central.css">
+<script defer src="assets/js/central.js"></script>
 </head>
 <body>
 <div class="wrap">
-<header><img class="logo" src="assets/logo-4gamers.png" alt="4Gamers"><div class="brand"><h1>Central de jogos</h1><p>4Gamers · painéis do apresentador</p></div></header>
+<header class="hero">
+  <img class="hero-logo" src="assets/brand/LogoCompleta_Padrao.svg" alt="4Gamers">
+  <p>Central de jogos · painéis do apresentador</p>
+</header>
 <main>
-<div class="section-head"><h2>Escolha o jogo</h2><span id="game-count">4 jogos</span></div>
+<div class="section-head"><h1>Escolha o jogo</h1><span id="game-count">4 jogos</span></div>
 <section class="games" aria-label="Jogos disponíveis">
-<article class="game-card"><div class="game-content"><h3>Resposta Rápida</h3><p>Leitura das dicas, marcação de pausas e controle dos pontos.</p></div><div class="actions"><a class="btn primary" href="games/resposta-rapida/index.html">Abrir jogo →</a><a class="btn" href="games/resposta-rapida/manual.html">Manual</a></div></article>
-<article class="game-card"><div class="game-content"><h3>X1 da Sorte</h3><p>Peças ocultas, escolhas dos jogadores e resumo dos PCs montados.</p></div><div class="actions"><a class="btn primary" href="games/x1-da-sorte/index.html">Abrir jogo →</a><a class="btn" href="games/x1-da-sorte/manual.html">Manual</a></div></article>
-<article class="game-card"><div class="game-content"><h3>Quem Sou Eu?</h3><p>Controle das perguntas, turnos, chances extras e timer de 30 segundos.</p></div><div class="actions"><a class="btn primary" href="games/quem-sou-eu/index.html">Abrir jogo →</a><a class="btn" href="games/quem-sou-eu/index.html#regras">Regras</a></div></article>
-<article class="game-card"><div class="game-content"><h3>Leilão das Peças</h3><p>Containers, lances, inventários, trocas e julgamento de configurações.</p></div><div class="actions"><a class="btn primary" href="games/leilao-das-pecas/index.html">Abrir jogo →</a><a class="btn" href="Manual%20Jogo%20-%20Leil%C3%A3o%20Das%20Pe%C3%A7as.md">Manual</a></div></article>
+
+<article class="game-card" style="--game:#ff4d5e">
+  <a class="cover" href="games/resposta-rapida/index.html#jogo"><img src="assets/games/resposta-rapida.webp" alt="Resposta Rápida"></a>
+  <div class="game-content"><h2>Resposta Rápida</h2><p>Leitura das dicas, marcação de pausas e controle dos pontos.</p></div>
+  <nav class="sub" aria-label="Resposta Rápida">
+    <a class="btn primary" href="games/resposta-rapida/index.html#jogo">🎮 Jogo</a>
+    <a class="btn" href="games/resposta-rapida/index.html#preparacao">🛠️ Preparação</a>
+    <a class="btn" href="games/resposta-rapida/apresentar.html">🎤 Apresentar</a>
+    <a class="btn" href="games/resposta-rapida/regras.html">📜 Regras</a>
+  </nav>
+</article>
+
+<article class="game-card" style="--game:#6ee35a">
+  <a class="cover" href="games/x1-da-sorte/index.html#jogo"><img src="assets/games/x1-da-sorte.webp" alt="X1 da Sorte"></a>
+  <div class="game-content"><h2>X1 da Sorte</h2><p>Peças ocultas, escolhas dos jogadores e resumo dos PCs montados.</p></div>
+  <nav class="sub" aria-label="X1 da Sorte">
+    <a class="btn primary" href="games/x1-da-sorte/index.html#jogo">🎮 Jogo</a>
+    <a class="btn" href="games/x1-da-sorte/index.html#preparacao">🛠️ Preparação</a>
+    <a class="btn" href="games/x1-da-sorte/apresentar.html">🎤 Apresentar</a>
+    <a class="btn" href="games/x1-da-sorte/regras.html">📜 Regras</a>
+  </nav>
+</article>
+
+<article class="game-card" style="--game:#ffc93d">
+  <a class="cover" href="games/quem-sou-eu/index.html#jogo"><img src="assets/games/quem-sou-eu.webp" alt="Quem Sou Eu?"></a>
+  <div class="game-content"><h2>Quem Sou Eu?</h2><p>Perguntas, turnos, chances extras e timer de 30 s que começa sozinho a cada vez.</p></div>
+  <nav class="sub" aria-label="Quem Sou Eu?">
+    <a class="btn primary" href="games/quem-sou-eu/index.html#jogo">🎮 Jogo</a>
+    <a class="btn" href="games/quem-sou-eu/index.html#preparacao">🛠️ Preparação</a>
+    <a class="btn" href="games/quem-sou-eu/apresentar.html">🎤 Apresentar</a>
+    <a class="btn" href="games/quem-sou-eu/regras.html">📜 Regras</a>
+  </nav>
+</article>
+
+<article class="game-card" style="--game:#ffbe2e">
+  <a class="cover" href="games/leilao-das-pecas/index.html#jogo"><img src="assets/games/leilao-das-pecas.webp" alt="Leilão das Peças"></a>
+  <div class="game-content"><h2>Leilão das Peças</h2><p>Leilão de cartas peça a peça, saldos, loja final, montagem e julgamento das 3 disputas.</p></div>
+  <nav class="sub" aria-label="Leilão das Peças">
+    <a class="btn primary" href="games/leilao-das-pecas/index.html#jogo">🎮 Jogo</a>
+    <a class="btn" href="games/leilao-das-pecas/index.html#preparacao">🛠️ Preparação</a>
+    <a class="btn" href="games/leilao-das-pecas/apresentar.html">🎤 Apresentar</a>
+    <a class="btn" href="games/leilao-das-pecas/regras.html">📜 Regras</a>
+  </nav>
+</article>
+
 </section>
 </main>
-<footer>O progresso fica salvo no navegador de cada aparelho.</footer>
+<footer>O progresso de cada jogo fica salvo no navegador de cada aparelho.</footer>
 </div>
 </body>
 </html>

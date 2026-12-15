@@ -6,6 +6,8 @@ const KEY = '4gamers-quem-sou-eu-v1';
 const defaults = { players: ['Rodrigo', 'Marcos'], tiePoints: 0, extraStart: 6, identities: [['Intel Pentium 4', 'RAM Kingston HyperX FURY DDR3'], ['NVIDIA GeForce GT 1030 DDR4', 'ATI Radeon 9700 Pro'], ['', '']] };
 let data = { config: structuredClone(defaults), rounds: [null, null, null], index: 0, undo: [] };
 let visible = false, deadline = 0, remainingMs = 30000, interval;
+const AUTO_KEY = '4gamers-quem-sou-eu-auto-timer';
+let autoTimer = localStorage.getItem(AUTO_KEY) !== '0';
 const names = () => data.config.players;
 const current = () => data.rounds[data.index];
 function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); $('saveStatus').textContent = 'Salvo neste aparelho'; } catch { $('saveStatus').textContent = 'Não foi possível salvar neste navegador. Baixe um backup.'; } }
@@ -25,7 +27,9 @@ function validate(value) {
 try { const raw = localStorage.getItem(KEY); if (raw) data = validate(JSON.parse(raw)); } catch { $('saveStatus').textContent = 'Não foi possível recuperar a partida. Os exemplos foram carregados.'; }
 function snapshot() { data.undo.push(JSON.stringify({rounds: data.rounds, index: data.index})); if (data.undo.length > 100) data.undo.shift(); }
 function button(text, onClick, cls = 'btn') { const el = document.createElement('button'); el.className = cls; el.textContent = text; el.onclick = onClick; return el; }
-function resetTimer() { clearInterval(interval); deadline = 0; remainingMs = 30000; paintTimer(); $('timerToggle').textContent = 'Iniciar 30 s'; $('timerStatus').textContent = 'O timer não passa a vez automaticamente.'; }
+function idleText() { return autoTimer ? 'Começa sozinho quando a vez passa. Não passa a vez no zero.' : 'O timer não passa a vez automaticamente.'; }
+function resetTimer() { clearInterval(interval); deadline = 0; remainingMs = 30000; paintTimer(); $('timerToggle').textContent = 'Iniciar 30 s'; $('timerStatus').textContent = idleText(); }
+function startTimer() { clearInterval(interval); if (!remainingMs) remainingMs = 30000; deadline = Date.now() + remainingMs; interval = setInterval(tick, 100); $('timerToggle').textContent = 'Pausar'; $('timerStatus').textContent = 'Pensando na pergunta…'; tick(); }
 function paintTimer() {
   const seconds = Math.ceil(remainingMs / 1000);
   $('seconds').textContent = seconds;
@@ -37,9 +41,11 @@ function paintTimer() {
 function tick() { remainingMs = Math.max(0, deadline - Date.now()); paintTimer(); if (!remainingMs) { clearInterval(interval); deadline = 0; $('timerToggle').textContent = 'Iniciar 30 s'; $('timerStatus').textContent = 'Tempo encerrado. O apresentador decide quando seguir.'; } }
 $('timerToggle').onclick = () => {
   if (deadline) { remainingMs = Math.max(0, deadline - Date.now()); clearInterval(interval); deadline = 0; $('timerToggle').textContent = 'Continuar'; paintTimer(); }
-  else { if (!remainingMs) remainingMs = 30000; deadline = Date.now() + remainingMs; interval = setInterval(tick, 100); $('timerToggle').textContent = 'Pausar'; $('timerStatus').textContent = 'Pensando na pergunta…'; tick(); }
+  else startTimer();
 };
 $('timerReset').onclick = resetTimer;
+$('autoTimer').checked = autoTimer;
+$('autoTimer').onchange = e => { autoTimer = e.target.checked; try { localStorage.setItem(AUTO_KEY, autoTimer ? '1' : '0'); } catch {} if (!deadline) $('timerStatus').textContent = idleText(); };
 document.addEventListener('visibilitychange', () => { if (deadline) tick(); });
 function render() {
   const r = current(), totals = [0,0];
@@ -73,7 +79,14 @@ function render() {
   $('undo').disabled = !data.undo.length;
   $('history').replaceChildren(...r.log.map(entry => { const li = document.createElement('li'); li.textContent = `${names()[entry.player]} · turno ${entry.turn}: ${{question:'pergunta respondida',wrong:'palpite errado',correct:'acertou'}[entry.action]}${entry.phase === 'extras' ? ' (extra)' : ''}`; return li; }));
 }
-function perform(action) { try { const next = act(current(), action, data.config.extraStart); snapshot(); data.rounds[data.index] = next; resetTimer(); save(); render(); } catch(e) { alert(e.message); } }
+function perform(action) {
+  try {
+    const before = current(), next = act(before, action, data.config.extraStart);
+    snapshot(); data.rounds[data.index] = next; resetTimer(); save(); render();
+    // A vez passou para o outro jogador e ele ainda pode perguntar: o timer já começa a contar.
+    if (autoTimer && next.result === null && next.phase !== 'extras' && next.active !== before.active) startTimer();
+  } catch(e) { alert(e.message); }
+}
 $('question').onclick = () => perform('question'); $('wrong').onclick = () => perform('wrong'); $('correct').onclick = () => perform('correct');
 $('showSecrets').onclick = () => { visible = !visible; render(); };
 $('nextRound').onclick = () => { data.index++; visible = false; resetTimer(); save(); render(); };
@@ -82,12 +95,20 @@ function edit() {
   $('player0').value = names()[0]; $('player1').value = names()[1]; $('tiePoints').value = data.config.tiePoints;
   $('identityFields').replaceChildren(...data.config.identities.map((pair,i) => { const field = document.createElement('fieldset'); const title = document.createElement('legend'); title.textContent = `Rodada ${i+1}`; field.append(title); pair.forEach((s,p) => { const label = document.createElement('label'); label.textContent = `Identidade do jogador ${p+1}`; const input = document.createElement('input'); input.id = `identity${i}${p}`; input.value = s; input.maxLength = 220; input.placeholder = 'Nome específico do item'; label.append(input); field.append(label); }); return field; }));
 }
-function page(mode) { ['play','edit','help'].forEach(key => { $(`${key}View`).hidden = key !== mode; $(`${key}Tab`).setAttribute('aria-pressed', String(key === mode)); }); if (mode === 'edit') edit(); if (mode !== 'play') resetTimer(); }
-['play','edit','help'].forEach(key => $(`${key}Tab`).onclick = () => page(key));
-$('settings').onsubmit = e => { e.preventDefault(); const players = [$('player0').value.trim(),$('player1').value.trim()]; if (players.some(n => !n)) return alert('Preencha os nomes.'); if (data.rounds.some(Boolean) && !confirm('Iniciar uma nova partida e apagar o progresso atual?')) return; data = { config: { players, tiePoints: Number($('tiePoints').value), extraStart: data.config.extraStart, identities: [0,1,2].map(i => [0,1].map(p => $(`identity${i}${p}`).value.trim())) }, rounds:[null,null,null], index:0, undo:[] }; visible = false; resetTimer(); save(); render(); page('play'); };
+const navLinks = document.querySelectorAll('.g-nav [data-view]');
+function page(mode) {
+  ['play','edit'].forEach(key => { $(`${key}View`).hidden = key !== mode; });
+  navLinks.forEach(a => a.dataset.view === mode ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (mode === 'edit') edit(); if (mode !== 'play') resetTimer();
+}
+function route() {
+  if (location.hash === '#regras') { location.replace('regras.html'); return; }
+  page(location.hash === '#preparacao' ? 'edit' : 'play');
+}
+$('settings').onsubmit = e => { e.preventDefault(); const players = [$('player0').value.trim(),$('player1').value.trim()]; if (players.some(n => !n)) return alert('Preencha os nomes.'); if (data.rounds.some(Boolean) && !confirm('Iniciar uma nova partida e apagar o progresso atual?')) return; data = { config: { players, tiePoints: Number($('tiePoints').value), extraStart: data.config.extraStart, identities: [0,1,2].map(i => [0,1].map(p => $(`identity${i}${p}`).value.trim())) }, rounds:[null,null,null], index:0, undo:[] }; visible = false; resetTimer(); save(); render(); location.hash = '#jogo'; page('play'); };
 $('export').onclick = () => { const url = URL.createObjectURL(new Blob([JSON.stringify({formato:'quem-sou-eu',versao:1,data},null,2)],{type:'application/json'})); const link = document.createElement('a'); link.href = url; link.download = 'quem-sou-eu-backup.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000); };
-$('import').onchange = async e => { try { const file = e.target.files[0]; if (!file) return; if (file.size > 2000000) throw Error('Backup muito grande (máximo 2 MB).'); const raw = JSON.parse(await file.text()); if (raw.formato !== 'quem-sou-eu' || raw.versao !== 1) throw Error('Use um backup do Quem Sou Eu?'); const next = validate(raw.data); if (!confirm('Substituir a partida atual pelo backup?')) return; data = next; visible = false; resetTimer(); save(); render(); page('play'); } catch(err) { alert(err.message); } finally { e.target.value = ''; } };
+$('import').onchange = async e => { try { const file = e.target.files[0]; if (!file) return; if (file.size > 2000000) throw Error('Backup muito grande (máximo 2 MB).'); const raw = JSON.parse(await file.text()); if (raw.formato !== 'quem-sou-eu' || raw.versao !== 1) throw Error('Use um backup do Quem Sou Eu?'); const next = validate(raw.data); if (!confirm('Substituir a partida atual pelo backup?')) return; data = next; visible = false; resetTimer(); save(); render(); location.hash = '#jogo'; page('play'); } catch(err) { alert(err.message); } finally { e.target.value = ''; } };
 render();
-if (location.hash === '#regras') page('help');
-addEventListener('hashchange', () => { if (location.hash === '#regras') page('help'); });
+route();
+addEventListener('hashchange', route);
 })();

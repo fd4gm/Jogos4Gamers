@@ -1,0 +1,191 @@
+/* =========================================================
+   Jogos 4Gamers · tema compartilhado
+   Paleta derivada da logo 4Gamers (rosa → violeta, ciano)
+   com o azul-tinta dos contornos das logos dos jogos.
+   Carregue ANTES do CSS de cada jogo.
+   ========================================================= */
+:root {
+  color-scheme: dark;
+
+  /* Fundo e superfícies (tinta violeta) */
+  --bg: #0c0a18;
+  --bg2: #110e22;
+  --panel: #17142b;
+  --panel2: #211c3b;
+  --line: #362f5c;
+  --line2: #4a4277;
+
+  /* Texto */
+  --text: #f7f5ff;
+  --muted: #b4aed0;
+
+  /* Marca (harmônica com a logo, não idêntica) */
+  --pink: #ff5c93;
+  --violet: #a66cff;
+  --cyan: #4ad8ff;
+  --accent: #c77dff;
+  --accent-soft: #c77dff22;
+  --accent-ink: #1b0b2b;
+  --grad: linear-gradient(100deg, var(--pink), #b56cff);
+
+  /* Estados */
+  --mint: #5ee6c4;
+  --gold: #ffcf5a;
+  --bad: #ff8fa3;
+
+  /* Compatibilidade com os nomes antigos dos jogos */
+  --purple: var(--accent);
+  --purple-soft: var(--accent-soft);
+  --good: var(--mint);
+  --mid: var(--gold);
+  --yellow: var(--gold);
+  --red: var(--bad);
+
+  /* Cor de destaque do jogo atual (sobrescrita por data-game) */
+  --game: var(--accent);
+}
+body[data-game="quem-sou-eu"] { --game: #ffc93d; }
+body[data-game="leilao-das-pecas"] { --game: #ffbe2e; }
+body[data-game="resposta-rapida"] { --game: #ff4d5e; }
+body[data-game="x1-da-sorte"] { --game: #6ee35a; }
+
+body {
+  background:
+    radial-gradient(ellipse 760px 380px at 12% -140px, #ff5c9324, transparent 70%),
+    radial-gradient(ellipse 760px 380px at 88% -140px, #8f5cff33, transparent 70%),
+    var(--bg) !important;
+  color: var(--text);
+}
+[hidden] { display: none !important; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+
+/* ---------- Cabeçalho comum das páginas de jogo ---------- */
+.g-shell { width: min(900px, calc(100% - 28px)); margin: 0 auto; }
+.g-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 16px 0 12px;
+}
+.g-home {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 44px;
+  padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg2); color: var(--muted); text-decoration: none;
+  font: 750 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.g-home img { width: 32px; height: 32px; }
+.g-home:hover { color: var(--text); border-color: var(--accent); }
+.g-logo { height: 62px; width: auto; max-width: 46vw; object-fit: contain; filter: drop-shadow(0 6px 18px #0008); }
+.g-top-end { min-width: 104px; display: flex; justify-content: flex-end; }
+
+.g-nav {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+  padding: 5px; margin: 4px 0 18px;
+  background: var(--bg2); border: 1px solid var(--line); border-radius: 15px;
+}
+.g-nav a {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 8px 6px; border-radius: 10px;
+  color: var(--muted); text-decoration: none; text-align: center;
+  font: 750 13px/1.15 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.g-nav a:hover { color: var(--text); background: #ffffff08; }
+.g-nav a[aria-current="page"] {
+  color: var(--text); background: var(--panel2);
+  box-shadow: inset 0 0 0 1px var(--line2), inset 0 -3px 0 var(--game);
+}
+.g-nav .ico { font-size: 15px; }
+
+@media (max-width: 620px) {
+  .g-logo { height: 46px; }
+  .g-home span, .g-top-end { display: none; }
+  .g-home { padding: 6px; }
+  .g-nav { gap: 3px; }
+  .g-nav a { flex-direction: column; gap: 2px; font-size: 11.5px; padding: 6px 2px; }
+}
+
+/* ---------- Páginas de texto (Apresentar / Regras / Manual) ---------- */
+.doc {
+  font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  width: min(900px, calc(100% - 28px)); margin: 0 auto 48px;
+}
+.doc h1, .doc h2, .doc h3 { line-height: 1.2; letter-spacing: -.4px; }
+.doc h1 { font-size: clamp(26px, 5vw, 36px); margin: 6px 0 8px; }
+.doc h2 { font-size: 21px; margin: 34px 0 10px; }
+.doc h3 { font-size: 17px; margin: 22px 0 6px; }
+.doc p, .doc li { color: var(--muted); }
+.doc strong { color: var(--text); }
+.doc a { color: var(--cyan); }
+.doc hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.doc .lead { font-size: 17px; color: var(--muted); margin: 0 0 18px; }
+.doc .eyebrow {
+  margin: 0; color: var(--game); font-size: 11px; font-weight: 800;
+  letter-spacing: 1.6px; text-transform: uppercase;
+}
+.doc .card {
+  margin: 14px 0; padding: 18px 20px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 18px;
+}
+.doc .card > :first-child { margin-top: 0; }
+.doc .card > :last-child { margin-bottom: 0; }
+.doc .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.doc .grid .card { margin: 0; }
+
+/* Fala sugerida para o apresentador */
+.doc .say {
+  position: relative; margin: 12px 0; padding: 14px 16px 14px 18px;
+  background: linear-gradient(90deg, #c77dff1a, transparent 80%);
+  border-left: 4px solid var(--accent); border-radius: 4px 14px 14px 4px;
+  color: var(--text); font-size: 16.5px;
+}
+.doc .say::before {
+  content: "FALE"; display: block; margin-bottom: 2px;
+  color: var(--accent); font-size: 10.5px; font-weight: 800; letter-spacing: 1.5px;
+}
+.doc .tip {
+  margin: 12px 0; padding: 12px 16px; background: #4ad8ff12;
+  border: 1px solid #4ad8ff40; border-radius: 12px; color: var(--text);
+}
+.doc .warn {
+  margin: 12px 0; padding: 12px 16px; background: #ffcf5a12;
+  border: 1px solid #ffcf5a45; border-radius: 12px; color: var(--text);
+}
+.doc .case { margin: 10px 0; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.doc .case > strong:first-child { display: block; color: var(--game); margin-bottom: 4px; }
+.doc .case p { margin: 4px 0; }
+
+.doc .toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; padding: 0; list-style: none; }
+.doc .toc a {
+  display: inline-block; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg2); color: var(--muted); font-size: 13px; font-weight: 650; text-decoration: none;
+}
+.doc .toc a:hover { color: var(--text); border-color: var(--accent); }
+
+.doc table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+.doc th, .doc td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.doc th { color: var(--text); background: var(--panel2); }
+.doc td { color: var(--muted); }
+.doc .table-wrap { overflow-x: auto; }
+.doc code { padding: 1px 6px; border-radius: 6px; background: var(--panel2); color: var(--text); font-size: .9em; }
+.doc pre { overflow: auto; padding: 14px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); }
+.doc pre code { padding: 0; background: none; }
+.doc blockquote { margin: 12px 0; padding: 4px 16px; border-left: 4px solid var(--line2); }
+
+.doc .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
+.g-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 11px;
+  background: var(--panel2); color: var(--text); text-decoration: none;
+  font: 750 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer;
+}
+.g-btn:hover { border-color: var(--accent); }
+.g-btn.primary { background: var(--grad); border-color: transparent; color: var(--accent-ink); }
+*:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+.g-foot { color: var(--muted); font-size: 12px; text-align: center; margin: 26px 0; }
+.g-foot img { height: 18px; vertical-align: -4px; opacity: .8; }
+
+@media print {
+  body { background: #fff !important; color: #000; }
+  .g-top, .g-nav, .actions-row, .g-foot { display: none; }
+  .doc p, .doc li, .doc td { color: #222; }
+  .doc .card, .doc .case, .doc .say { border-color: #bbb; background: none; }
+}

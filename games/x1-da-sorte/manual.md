@@ -148,9 +148,9 @@ Para um bloco de cinco gravações, usar **cinco arquivos JSON separados**, com 
 
 ## 📱 Uso do Painel do Narrador (Celular / GitHub Pages)
 
-O arquivo `index.html` reúne HTML, CSS e JavaScript em uma única página, com os exemplos de rodada cadastrados e interface adaptada para celular.
+O painel fica na aba **Jogo** do site (`index.html`), com os exemplos de rodada cadastrados e interface adaptada para celular. A aba **Preparação** reúne a edição das peças, e as abas **Apresentar** e **Regras** trazem o roteiro do narrador e este manual.
 
-### Durante a gravação — aba **Jogar**
+### Durante a gravação — aba **Jogo**
 
 1. Selecionar a rodada atual: **Processadores**, **Placas de vídeo** ou **Memória RAM**.
 2. Manter o **olhinho desativado** para que todas as peças não escolhidas permaneçam escondidas.
@@ -159,7 +159,7 @@ O arquivo `index.html` reúne HTML, CSS e JavaScript em uma única página, com 
 5. Narrar a peça revelada e repetir com o segundo jogador.
 6. Avançar para a próxima rodada. Ao final, consultar o **resumo dos PCs montados**.
 
-### Antes da gravação — aba **Editar**
+### Antes da gravação — aba **Preparação**
 
 - Alterar manualmente **nome do jogo, nomes dos jogadores, categorias, peças e níveis**.
 - Usar **Embaralhar esta rodada** ou **Embaralhar todas**: as três posições são aleatorizadas **independentemente para cada jogador**.
@@ -201,7 +201,7 @@ Peça à IA para gerar um **arquivo `.json` válido, sem comentários nem texto 
 
 **Instruções para a IA:** ao criar várias partidas, gerar **um arquivo JSON independente por partida**, com título próprio e três rodadas na ordem obrigatória. Alternar jogos equilibrados, retrô e mistos; evitar que todos os trios tenham diferenças extremas. `jogadores` deve ter **exatamente dois nomes**; `rodadas` é uma lista de **1 a 20 rodadas** (para a partida oficial, gerar **3**: Processadores, Placas de vídeo e Memória RAM). Cada rodada contém `categoria` e `opcoes`: a **primeira lista** de `opcoes` pertence ao primeiro jogador, a **segunda** ao segundo jogador. Cada lista contém **exatamente três objetos**, correspondentes, nesta ordem, aos números **1, 2 e 3**. Cada objeto exige `peca` (modelo específico em texto) e `nivel` (**Ruim**, **Mediano** ou **Bom**). Na partida padrão, cada jogador deve receber **um item de cada nível por rodada**, com posições embaralhadas **independentemente** entre os jogadores.
 
-Para importar: salve o conteúdo em um arquivo como `x1-da-sorte.json` (UTF-8), abra **Editar → Importar JSON** no painel ou use **Colar JSON**. A importação substitui a configuração atual e limpa as escolhas; se quiser preservar a anterior, use **Baixar JSON** antes.
+Para importar: salve o conteúdo em um arquivo como `x1-da-sorte.json` (UTF-8), abra **Preparação → Importar JSON** no painel ou use **Colar JSON**. A importação substitui a configuração atual e limpa as escolhas; se quiser preservar a anterior, use **Baixar JSON** antes.
 
 ---
 

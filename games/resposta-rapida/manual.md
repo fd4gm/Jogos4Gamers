@@ -142,4 +142,4 @@ A IA deve gerar um arquivo `.json` com os itens e suas dicas, seguindo esta estr
 - Usar JSON válido: aspas duplas, sem comentários e sem vírgula após o último elemento.
 - **Não incluir o campo `progresso`**: ele pertence ao backup de partidas em andamento, gerado pelo aplicativo.
 
-Salvar como `resposta-rapida-ep-2.json`. No app, abrir **Editar & JSON → Importar arquivo**, ou usar **Colar JSON**.
+Salvar como `resposta-rapida-ep-2.json`. No app, abrir **Preparação → Importar arquivo**, ou usar **Colar JSON**.
