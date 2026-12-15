@@ -60,7 +60,7 @@ function newGame(cfg) {
   };
 }
 let data = { config: clone(DEFAULTS), game: newGame(DEFAULTS), undo: [] };
-let draft = { cat: null, q: null, name: '' };
+let draft = { name: '' };
 const cfg = () => data.config, g = () => data.game, names = () => cfg().players;
 
 function save() {
@@ -134,8 +134,9 @@ function timerPause() { timer.left = Math.max(0, timer.deadline - Date.now()); c
 function timerStop() { clearInterval(timer.iv); timer.ctx = ''; timer.deadline = 0; }
 function tickTimer() { timer.left = Math.max(0, timer.deadline - Date.now()); if (!timer.left) { clearInterval(timer.iv); timer.deadline = 0; } paintTimer(); }
 function paintTimer() {
-  const dock = $('timerDock');
-  dock.hidden = !timer.ctx || data.game.phase === 'done';
+  const dock = $('timerDock'), arenaPhase = data.game.phase === 'auction';
+  dock.hidden = arenaPhase || !timer.ctx || data.game.phase === 'done';
+  if (arenaPhase) return paintArenaTimer();
   if (dock.hidden) return;
   const s = Math.ceil(timer.left / 1000);
   $('timerValue').textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s;
@@ -148,7 +149,20 @@ function paintTimer() {
   $('timerHint').textContent = over ? timer.doneHint : timer.hint;
   $('timerToggle').textContent = timer.deadline ? 'Pausar' : (timer.left && timer.left < timer.total ? 'Continuar' : 'Iniciar');
 }
-$('timerToggle').onclick = () => (timer.deadline ? timerPause() : timerStart());
+function paintArenaTimer() {
+  const el = $('arenaTimer'), root = $('arena');
+  if (!el || !root) return;
+  const s = Math.ceil(timer.left / 1000), over = !!timer.ctx && !timer.left, idle = !timer.deadline && timer.left === timer.total;
+  el.querySelector('.a-timer-v').textContent = s;
+  el.style.setProperty('--p', `${(timer.left / timer.total) * 360}deg`);
+  el.setAttribute('aria-label', `${s} segundos. ${timer.deadline ? 'Pausar' : 'Iniciar'} cronômetro`);
+  root.classList.toggle('over', over);
+  root.classList.toggle('idle', idle);
+  root.classList.toggle('running', !!timer.deadline);
+  $('arenaTimerHint').textContent = over ? 'Tempo! Sem resposta' : timer.deadline ? 'correndo' : idle ? 'toque para valer' : 'pausado';
+}
+const toggleTimer = () => { if (!timer.ctx) return; if (timer.deadline) timerPause(); else timerStart(); };
+$('timerToggle').onclick = toggleTimer;
 $('timerReset').onclick = () => { clearInterval(timer.iv); timer.deadline = 0; timer.left = timer.total; paintTimer(); };
 document.addEventListener('visibilitychange', () => { if (timer.deadline) tickTimer(); });
 function bidTimer(p, start = true) {
@@ -163,6 +177,8 @@ function render() {
     return `<li class="${i < cur ? 'done' : i === cur ? 'current' : ''}"${i === cur ? ' aria-current="step"' : ''}><b>${i + 1}</b>${label}</li>`;
   }).join('');
   renderPlayers();
+  $('players').hidden = s.phase === 'auction';
+  $('undoRow').hidden = s.phase === 'auction';
   const view = { setup: viewSetup, auction: viewAuction, final: viewFinal, judging: viewJudging, done: viewDone }[s.phase];
   $('phaseView').innerHTML = view();
   $('undo').disabled = !data.undo.length;
@@ -218,73 +234,113 @@ function viewSetup() {
   </section>`;
 }
 
-/* ---------- 2. leilões ---------- */
+/* ---------- 2. leilões (arena: lida de relance) ----------
+   Layout fixo: jogador 1 à esquerda, carta e preço no meio, jogador 2 à direita.
+   Os botões aparecem sempre na coluna de quem tem a vez, no mesmo lugar, para dar para operar sem ler. */
 function viewAuction() {
-  const s = g(), cur = s.current, n = s.lots.length + 1, total = totalLots();
-  let body;
+  const s = g(), cur = s.current, total = totalLots();
+  const recent = s.lots.slice(-8).reverse().map(l => `<li>${l.n}. ${CAT[l.cat].ico} ${CAT[l.cat].name} ${qBadge(l.q)}${l.name ? ' ' + esc(l.name) : ''} — ${l.result === 'sold' ? `<strong class="pc${l.winner}">${esc(names()[l.winner])}</strong> por ${money(l.price)}` : '<span class="subtle">ninguém abriu, saiu da partida</span>'}</li>`).join('');
+  const recentBox = recent ? `<details class="panel"><summary>Lotes anteriores (${s.lots.length})</summary><ul class="recent">${recent}</ul></details>` : '';
   if (!cur && !remainingTotal()) {
-    body = `<section class="panel center">
+    return `<section class="panel center">
       <p class="eyebrow">Fim dos leilões</p><h2>Todos os ${total} lotes já saíram</h2>
       <p>Próxima etapa: ${Math.round(cfg().finalSeconds / 60 * 10) / 10} min simultâneos para vender ao banco, comprar na loja e fechar os PCs.</p>
-      <button class="btn primary big" data-act="openFinal">Abrir banco, loja e montagem →</button></section>`;
-  } else if (!cur) body = viewDraft(n, total);
-  else body = viewLot(n, total);
-  const recent = s.lots.slice(-6).reverse().map(l => `<li>${l.n}. ${CAT[l.cat].ico} ${CAT[l.cat].name} ${qBadge(l.q)}${l.name ? ' ' + esc(l.name) : ''} — ${l.result === 'sold' ? `<strong>${esc(names()[l.winner])}</strong> por ${money(l.price)}` : '<span class="subtle">sem comprador, saiu da partida</span>'}</li>`).join('');
-  return `${stockChips()}${body}
-    ${recent ? `<section class="panel"><h2>Últimos lotes</h2><ul class="recent">${recent}</ul></section>` : ''}
-    ${remainingTotal() && !cur ? `<div class="row-actions end"><button class="btn ghost" data-act="openFinalEarly">Encerrar leilões antes do fim…</button></div>` : ''}`;
-}
-
-function viewDraft(n, total) {
-  const p = priorityOf(g().lots.length);
-  const ready = draft.cat && draft.q;
-  return `<section class="panel lot-draft">
-    <div class="lot-head"><p class="eyebrow">Lote ${n} de ${total}</p><span class="prio-tag">Prioridade: <b>${esc(names()[p])}</b></span></div>
-    <h2>Qual carta saiu?</h2>
-    <p class="label">Categoria</p>
-    <div class="cat-grid">${CATS.map(c => { const left = remaining(c.id); return `<button class="cat-btn${draft.cat === c.id ? ' on' : ''}" data-act="draftCat" data-cat="${c.id}" ${left ? '' : 'disabled'} aria-pressed="${draft.cat === c.id}"><span>${c.ico}</span>${c.name}<small>${left} restante${left === 1 ? '' : 's'}</small></button>`; }).join('')}</div>
-    <p class="label">Qualidade</p>
-    <div class="q-grid">${Q.map(q => `<button class="q-btn q-${q}${draft.q === q ? ' on' : ''}" data-act="draftQ" data-q="${q}" aria-pressed="${draft.q === q}">${QL[q]}${draft.cat ? `<small>${money(base(draft.cat, q))}</small>` : ''}</button>`).join('')}</div>
-    <label class="label">Modelo (opcional)<input id="draftName" maxlength="80" placeholder="Ex.: RTX 3060 12 GB" value="${esc(draft.name)}" autocomplete="off"></label>
-    ${ready ? priceLine(draft.cat, draft.q) : '<p class="subtle">Escolha a categoria e a qualidade da carta revelada.</p>'}
-    <button class="btn primary big" data-act="reveal" ${ready ? '' : 'disabled'}>Revelar carta e abrir para ${esc(names()[p])} →</button>
-  </section>`;
-}
-
-function priceLine(cat, q) {
-  return `<div class="prices"><div><small>Valor-base</small><b>${money(base(cat, q))}</b></div><div><small>Lance inicial</small><b>${money(half(cat, q))}</b></div><div><small>Revenda ao banco</small><b>${money(half(cat, q))}</b></div></div>`;
-}
-
-function viewLot(n, total) {
-  const s = g(), cur = s.current, start = half(cur.cat, cur.q), P = names();
-  const card = `<div class="card-big q-${cur.q}"><span class="cat">${CAT[cur.cat].ico} ${CAT[cur.cat].name}</span>${qBadge(cur.q)}${cur.name ? `<strong>${esc(cur.name)}</strong>` : ''}</div>`;
-  let action;
-  if (cur.stage === 'opening') {
-    const p = cur.turn, can = s.players[p].balance >= start, second = cur.passed;
-    action = `<p class="big-line">${second ? `${esc(P[other(p)])} passou. ` : ''}<b>${esc(P[p])}</b> abre por <b>${money(start)}</b> ou passa?</p>
-      ${can ? '' : `<p class="warn">${esc(P[p])} não tem saldo para o lance inicial.</p>`}
-      <div class="row-actions">
-        <button class="btn primary big" data-act="open" ${can ? '' : 'disabled'}>${esc(P[p])} abre por ${money(start)}</button>
-        <button class="btn big" data-act="pass">${esc(P[p])} passa${second ? ' — carta sai da partida' : ''}</button>
-      </div>`;
-  } else {
-    const p = cur.turn, bal = s.players[p].balance, step = cfg().step, min = cur.bid + step;
-    const incs = [1, 2, 5, 10].map(k => cur.bid + k * step);
-    action = `<div class="bid-now"><small>Lance atual</small><b>${money(cur.bid)}</b><span>de <strong>${esc(P[cur.leader])}</strong></span></div>
-      <p class="big-line">Vez de <b>${esc(P[p])}</b>: cobrir com pelo menos ${money(min)} ou desistir.</p>
-      ${bal < min ? `<p class="warn">${esc(P[p])} tem ${money(bal)} e não consegue cobrir.</p>` : ''}
-      <div class="raise-grid">${incs.map(v => `<button class="btn" data-act="bid" data-v="${v}" ${v > bal ? 'disabled' : ''}>${esc(P[p])} · ${money(v)}</button>`).join('')}</div>
-      <form class="custom-bid" data-form="bid" novalidate><label>Outro valor<input id="customBid" type="number" inputmode="numeric" min="${min}" step="${step}" placeholder="${min}"></label><button class="btn">Dar lance</button></form>
-      <p id="bidError" class="error" role="alert"></p>
-      <button class="btn primary big" data-act="sell">Vendido! ${esc(P[cur.leader])} leva por ${money(cur.bid)}</button>
-      <p class="subtle center">Use quando ${esc(P[p])} desistir ou o prazo acabar.</p>
-      ${cur.bids?.length > 1 ? `<p class="trail">Lances: ${cur.bids.map(b => `${esc(P[b.p])} ${money(b.v)}`).join(' → ')}</p>` : ''}`;
+      <button class="btn primary big" data-act="openFinal">Abrir banco, loja e montagem →</button></section>${recentBox}`;
   }
-  return `<section class="panel lot-live">
-    <div class="lot-head"><p class="eyebrow">Lote ${n} de ${total}</p><span class="prio-tag">Prioridade: <b>${esc(P[priorityOf(s.lots.length)])}</b></span></div>
-    ${card}${priceLine(cur.cat, cur.q)}${action}
-    ${cur.stage === 'opening' && !cur.passed ? '<div class="row-actions end"><button class="btn ghost" data-act="unreveal">Corrigir carta</button></div>' : ''}
-  </section>`;
+  const keys = cur
+    ? (cur.stage === 'opening' ? '<kbd>A</kbd> abre · <kbd>P</kbd> passa' : '<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> lances · <kbd>V</kbd> vendido')
+      + ' · <kbd>Espaço</kbd> cronômetro · <kbd>Z</kbd> desfazer'
+    : '<kbd>Z</kbd> desfazer';
+  return `<section class="arena ${cur ? 'live stage-' + cur.stage : 'drafting'}" id="arena">
+    <header class="arena-top">
+      <span class="lot-no">Lote <b>${s.lots.length + 1}</b> de ${total}</span>
+      <div class="mini-stock" aria-label="Peças que ainda vão sair">${CATS.map(c => { const left = remaining(c.id); return `<span class="ms${left ? '' : ' out'}" title="${c.name}: ${left} ainda vão sair">${c.ico}<b>${left}</b></span>`; }).join('')}</div>
+      <button class="btn sm ghost" data-act="undo" ${data.undo.length ? '' : 'disabled'}>↶ Desfazer</button>
+    </header>
+    <div class="arena-grid">
+      ${arenaCol(0)}
+      <div class="arena-center">${cur ? arenaCard(cur) : arenaDraft()}</div>
+      ${arenaCol(1)}
+    </div>
+    <p class="keys">Teclado: ${keys}</p>
+  </section>
+  ${recentBox}
+  ${!cur ? '<div class="row-actions end"><button class="btn ghost sm" data-act="openFinalEarly">Encerrar leilões antes do fim…</button></div>' : ''}`;
+}
+
+function ownedRow(p) {
+  const pl = g().players[p];
+  return `<div class="owned" aria-label="Peças de ${esc(names()[p])}">${CATS.map(c => {
+    const ks = pl.cards.filter(k => k.cat === c.id);
+    const best = ks.map(k => k.q).sort((a, b) => Q.indexOf(b) - Q.indexOf(a))[0];
+    return `<span class="own ${best ? 'q-' + best : 'none'}" title="${c.name}: ${ks.length ? ks.map(k => QL[k.q]).join(', ') : 'nenhuma'}">${c.ico}${ks.length > 1 ? `<sup>${ks.length}</sup>` : ''}</span>`;
+  }).join('')}</div>`;
+}
+
+function arenaCol(p) {
+  const s = g(), cur = s.current, pl = s.players[p], P = names();
+  const active = !!cur && cur.turn === p;
+  const leader = cur?.stage === 'bidding' && cur.leader === p;
+  const prio = !cur && priorityOf(s.lots.length) === p;
+  let tag = '', body = '';
+  if (prio) tag = '<span class="tag">abre o próximo</span>';
+  if (cur?.stage === 'opening') {
+    if (active) {
+      const start = half(cur.cat, cur.q), can = pl.balance >= start;
+      tag = '<span class="tag">vez</span>';
+      body = `<button class="act act-go" data-act="open" ${can ? '' : 'disabled'}><small>Abre por</small>${money(start)}<kbd>A</kbd></button>
+        ${can ? '' : '<p class="col-warn">Sem saldo para abrir</p>'}
+        <button class="act act-pass" data-act="pass"><small>${cur.passed ? 'os dois passaram: carta sai' : 'passa a abertura'}</small>Passa<kbd>P</kbd></button>`;
+    } else if (cur.passed) tag = '<span class="tag dim">passou</span>';
+  } else if (cur?.stage === 'bidding') {
+    if (leader) {
+      tag = '<span class="tag lead">lidera</span>';
+      body = `<div class="leading">Leva por <b>${money(cur.bid)}</b><br>se ${esc(P[other(p)])} desistir</div>`;
+    } else {
+      const step = cfg().step, min = cur.bid + step;
+      tag = '<span class="tag">vez</span>';
+      body = `${pl.balance < min ? '<p class="col-warn">Sem saldo para cobrir</p>' : ''}
+        <div class="raise">${[1, 2, 5].map((k, i) => { const v = cur.bid + k * step; return `<button class="act act-bid" data-act="bid" data-v="${v}" ${v > pl.balance ? 'disabled' : ''}><small>+${money(k * step)}</small>${money(v)}<kbd>${i + 1}</kbd></button>`; }).join('')}</div>
+        <form class="custom-bid" data-form="bid" novalidate><input id="customBid" type="number" inputmode="numeric" min="${min}" step="${step}" placeholder="Outro valor" aria-label="Outro valor de lance"><button class="btn sm">Lance</button></form>
+        <p id="bidError" class="error" role="alert"></p>
+        <button class="act act-sell" data-act="sell"><small>desistiu ou acabou o tempo</small>🔨 Vendido p/ ${esc(P[cur.leader])}<kbd>V</kbd></button>`;
+    }
+  }
+  return `<article class="a-col p${p}${active ? ' active' : ''}${leader ? ' leader' : ''}${prio ? ' prio' : ''}">
+    <header><strong>${esc(P[p])}</strong>${tag}</header>
+    <div class="a-bal">${money(pl.balance)}</div>
+    ${ownedRow(p)}
+    <div class="a-actions">${body}</div>
+  </article>`;
+}
+
+function arenaCard(cur) {
+  const P = names(), start = half(cur.cat, cur.q);
+  const price = cur.stage === 'opening'
+    ? `<b>${money(start)}</b><span>lance inicial</span>`
+    : `<b>${money(cur.bid)}</b><span>de <strong class="pc${cur.leader}">${esc(P[cur.leader])}</strong></span>`;
+  const trail = cur.bids.length > 1 ? `<p class="trail">${cur.bids.map(b => `<span class="pc${b.p}">${money(b.v)}</span>`).join(' → ')}</p>` : '';
+  return `<div class="a-card q-${cur.q}"><span class="a-ico" aria-hidden="true">${CAT[cur.cat].ico}</span><span class="a-cat">${CAT[cur.cat].name}</span>${qBadge(cur.q)}${cur.name ? `<span class="a-name">${esc(cur.name)}</span>` : ''}</div>
+    <div class="a-price">${price}</div>
+    <button class="a-timer" id="arenaTimer" data-act="timer" type="button"><span class="a-timer-v">${cfg().bidSeconds}</span></button>
+    <small class="a-timer-hint" id="arenaTimerHint"></small>
+    ${trail}
+    <p class="a-meta">Valor-base ${money(base(cur.cat, cur.q))} · revenda ao banco ${money(start)}</p>
+    ${cur.stage === 'opening' && !cur.passed ? '<button class="linkish" data-act="unreveal">Corrigir carta</button>' : ''}`;
+}
+
+function arenaDraft() {
+  const s = g(), P = names(), last = s.lots[s.lots.length - 1];
+  const lastHtml = !last ? '' : last.result === 'sold'
+    ? `<div class="a-last">🔨 ${CAT[last.cat].ico} ${CAT[last.cat].name} ${qBadge(last.q)} → <b class="pc${last.winner}">${esc(P[last.winner])}</b> por <b>${money(last.price)}</b></div>`
+    : `<div class="a-last">${CAT[last.cat].ico} ${CAT[last.cat].name} ${qBadge(last.q)} — ninguém abriu, saiu da partida</div>`;
+  return `${lastHtml}
+    <p class="a-ask">Qual carta saiu?</p>
+    <div class="pick">${CATS.map(c => { const left = remaining(c.id); return `<div class="pick-row${left ? '' : ' out'}">
+      <span class="pick-cat">${c.ico} ${c.name}<small>${left ? `faltam ${left}` : 'esgotado'}</small></span>
+      ${Q.map(q => `<button class="pick-q q-${q}" data-act="reveal" data-cat="${c.id}" data-q="${q}" ${left ? '' : 'disabled'}>${QL[q]}<small>abre ${money(half(c.id, q))}</small></button>`).join('')}
+    </div>`; }).join('')}</div>
+    <input id="draftName" class="a-model" maxlength="80" placeholder="Modelo da carta (opcional, antes de tocar)" value="${esc(draft.name)}" autocomplete="off" aria-label="Modelo da carta (opcional)">`;
 }
 
 /* ---------- 3. banco, loja e montagem ---------- */
@@ -423,15 +479,18 @@ function viewDone() {
 const actions = {
   drawPriority() { const p = Math.random() < .5 ? 0 : 1; mutate(() => { g().priority = p; g().phase = 'auction'; log(`Sorteio: ${names()[p]} tem a prioridade do 1º lote.`); }); },
   setPriority(el) { const p = +el.dataset.p; mutate(() => { g().priority = p; g().phase = 'auction'; log(`${names()[p]} tem a prioridade do 1º lote (definido pela mesa).`); }); },
-  draftCat(el) { draft.cat = el.dataset.cat; render(); },
-  draftQ(el) { draft.q = el.dataset.q; render(); },
-  reveal() {
-    if (!draft.cat || !draft.q || !remaining(draft.cat)) return;
+  reveal(el) {
+    const cat = el.dataset.cat, q = el.dataset.q;
+    if (!CAT[cat] || !QL[q] || !remaining(cat)) return;
     const p = priorityOf(g().lots.length);
-    mutate(() => { g().current = { cat: draft.cat, q: draft.q, name: draft.name.trim(), stage: 'opening', turn: p, passed: false, bids: [] }; });
-    bidTimer(p);
+    // o cronômetro fica parado: o apresentador anuncia a carta e toca para valer
+    bidTimer(p, false);
+    mutate(() => { g().current = { cat, q, name: draft.name.trim(), stage: 'opening', turn: p, passed: false, bids: [] }; });
+    draft.name = '';
   },
-  unreveal() { const c = g().current; mutate(() => { g().current = null; }); draft = { cat: c.cat, q: c.q, name: c.name }; timerStop(); render(); },
+  unreveal() { const c = g().current; draft.name = c.name; timerStop(); mutate(() => { g().current = null; }); },
+  timer: toggleTimer,
+  undo: doUndo,
   open() {
     const s = g(), c = s.current, p = c.turn, v = half(c.cat, c.q);
     if (s.players[p].balance < v) return;
@@ -442,7 +501,7 @@ const actions = {
     const c = g().current;
     if (!c.passed) { mutate(() => { c.passed = true; c.turn = other(c.turn); }); bidTimer(c.turn); return; }
     mutate(() => { const s = g(); s.lots.push({ n: s.lots.length + 1, cat: c.cat, q: c.q, name: c.name, result: 'discarded' }); log(`Lote ${s.lots.length}: ${cardLabel(c)} — os dois passaram; carta saiu da partida.`); s.current = null; });
-    draft = { cat: null, q: null, name: '' }; timerStop(); render();
+    draft.name = ''; timerStop(); render();
   },
   bid(el) { placeBid(+el.dataset.v); },
   sell() {
@@ -456,7 +515,7 @@ const actions = {
       log(`Lote ${s.lots.length}: ${cardLabel(c)} vendido para ${names()[p]} por ${money(c.bid)}.`);
       s.current = null;
     });
-    draft = { cat: null, q: null, name: '' }; timerStop(); render();
+    draft.name = ''; timerStop(); render();
   },
   async openFinalEarly() {
     if (!await ask(`Ainda faltam ${remainingTotal()} lote(s). Encerrar os leilões e abrir a etapa final?`, 'Encerrar leilões')) return;
@@ -517,7 +576,7 @@ const actions = {
     resetGame();
   },
 };
-function resetGame() { data.game = newGame(cfg()); data.undo = []; draft = { cat: null, q: null, name: '' }; timerStop(); save(); render(); }
+function resetGame() { data.game = newGame(cfg()); data.undo = []; draft = { name: '' }; timerStop(); save(); render(); }
 
 function placeBid(v) {
   const s = g(), c = s.current, p = c.turn, step = cfg().step, err = $('bidError');
@@ -558,13 +617,34 @@ $('phaseView').addEventListener('change', e => {
     mutate(() => { g().repairExtra[+t.dataset.extra] = v; });
   }
 });
-$('undo').onclick = () => {
+function doUndo() {
   if (!data.undo.length) return;
   data.game = JSON.parse(data.undo.pop());
   const c = g().current;
   if (g().phase === 'auction' && c) bidTimer(c.turn, false); else if (g().phase !== 'final') timerStop();
   save(); render();
-};
+}
+$('undo').onclick = doUndo;
+
+/* atalhos de teclado da arena (só no Jogo, durante os leilões, fora de campos de texto) */
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.altKey || e.metaKey || e.repeat) return;
+  if ($('playView').hidden || $('confirmDialog').open || g().phase !== 'auction') return;
+  const t = e.target;
+  if (t.closest?.('input,textarea,select')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z') { e.preventDefault(); doUndo(); return; }
+  if (e.ctrlKey) return;
+  if (e.key === ' ') { e.preventDefault(); if (t instanceof HTMLButtonElement) t.blur(); toggleTimer(); return; }
+  const arena = $('arena');
+  if (!arena) return;
+  let btn = null;
+  if (k === 'a') btn = arena.querySelector('[data-act="open"]');
+  else if (k === 'p') btn = arena.querySelector('[data-act="pass"]');
+  else if (k === 'v') btn = arena.querySelector('[data-act="sell"]');
+  else if (/^[1-3]$/.test(k)) btn = arena.querySelectorAll('.raise [data-act="bid"]')[+k - 1];
+  if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+});
 
 /* ---------- preparação ---------- */
 function fillSettings(c) {

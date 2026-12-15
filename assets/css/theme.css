@@ -189,3 +189,6 @@ body {
   .doc p, .doc li, .doc td { color: #222; }
   .doc .card, .doc .case, .doc .say { border-color: #bbb; background: none; }
 }
+
+/* teclas citadas nos textos */
+.doc kbd{padding:0 6px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;background:var(--panel2);font:700 .85em/1.5 ui-monospace,Consolas,monospace;color:var(--text)}
