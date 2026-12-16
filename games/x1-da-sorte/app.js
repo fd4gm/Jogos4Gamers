@@ -374,6 +374,17 @@
   $('exportButton').addEventListener('click',exportData);
 
   load();
+  // partida pública aberta pela central: começa do zero com as peças recebidas
+  const pub = window.PartidaPublica?.receber('x1-da-sorte');
+  if (pub) {
+    try {
+      game = normalizeData(pub.config);
+      selected = game.rodadas.map(() => [null, null]);
+      currentRound = 0;
+      visibleAll = false;
+      PartidaPublica.aviso(`Partida pública “${pub.nome}” carregada. Bom jogo!`);
+    } catch (err) { PartidaPublica.aviso('Não foi possível abrir a partida pública: ' + err.message, true); }
+  }
   save();
   route();
   addEventListener('hashchange', route);

@@ -338,7 +338,7 @@ function arenaDraft() {
     <p class="a-ask">Qual carta saiu?</p>
     <div class="pick">${CATS.map(c => { const left = remaining(c.id); return `<div class="pick-row${left ? '' : ' out'}">
       <span class="pick-cat">${c.ico} ${c.name}<small>${left ? `faltam ${left}` : 'esgotado'}</small></span>
-      ${Q.map(q => `<button class="pick-q q-${q}" data-act="reveal" data-cat="${c.id}" data-q="${q}" ${left ? '' : 'disabled'}>${QL[q]}<small>abre ${money(half(c.id, q))}</small></button>`).join('')}
+      ${Q.map(q => `<button class="pick-q q-${q}" data-act="reveal" data-cat="${c.id}" data-q="${q}" ${left ? '' : 'disabled'}>${QL[q]}<small><span class="pick-abre">abre </span>${money(half(c.id, q))}</small></button>`).join('')}
     </div>`; }).join('')}</div>
     <input id="draftName" class="a-model" maxlength="80" placeholder="Modelo da carta (opcional, antes de tocar)" value="${esc(draft.name)}" autocomplete="off" aria-label="Modelo da carta (opcional)">`;
 }

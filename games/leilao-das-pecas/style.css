@@ -264,6 +264,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin:26px 0}
 }
 @media(max-width:460px){
   .arena{padding:9px}
+  .pick-abre{display:none}
+  .pick-q small{white-space:nowrap}
   .arena-top{gap:8px}
   .mini-stock{order:3;flex-basis:100%}
   .ms{padding:2px 6px;font-size:12px}

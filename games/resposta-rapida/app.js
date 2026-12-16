@@ -251,7 +251,10 @@ $('jsonFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;
 $('exportScript').onclick=()=>download(false);$('exportBackup').onclick=()=>download(true);$('viewJson').onclick=()=>openJson('view',JSON.stringify(exportObject(),null,2));$('copyJson').onclick=async()=>{try{await navigator.clipboard.writeText($('jsonText').value);toast('JSON copiado.')}catch(e){$('jsonText').focus();$('jsonText').select();toast('Selecione “Copiar” no menu do navegador.')}};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 $('schemaExample').textContent=JSON.stringify({formato:'resposta-rapida',versao:1,titulo:'Resposta Rápida · Episódio 2',apresentador:'Fellipe',jogadores:['Rodrigo','Marcos'],itens:[{id:'gtx-750-ti',resposta:'Placa de vídeo GTX 750 Ti',dicas:['Primeira dica, mais difícil.','Segunda dica.','Terceira dica.','Quarta dica.','Última dica, mais direta.']}]},null,2);
-load();renderPlay();
+load();
+// partida pública aberta pela central: começa do zero com o roteiro recebido
+{const pub=window.PartidaPublica?.receber('resposta-rapida');if(pub){try{game=validate(pub.config);progress=progressFor(game);answerHidden=false;storageBlocked=false;draft=clone(game);dirty=false;save();PartidaPublica.aviso(`Partida pública “${pub.nome}” carregada. Bom jogo!`)}catch(err){PartidaPublica.aviso('Não foi possível abrir a partida pública: '+err.message,true)}}}
+renderPlay();
 route();
 addEventListener('hashchange',route);
 })();

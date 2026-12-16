@@ -108,6 +108,14 @@ function route() {
 $('settings').onsubmit = e => { e.preventDefault(); const players = [$('player0').value.trim(),$('player1').value.trim()]; if (players.some(n => !n)) return alert('Preencha os nomes.'); if (data.rounds.some(Boolean) && !confirm('Iniciar uma nova partida e apagar o progresso atual?')) return; data = { config: { players, tiePoints: Number($('tiePoints').value), extraStart: data.config.extraStart, identities: [0,1,2].map(i => [0,1].map(p => $(`identity${i}${p}`).value.trim())) }, rounds:[null,null,null], index:0, undo:[] }; visible = false; resetTimer(); save(); render(); location.hash = '#jogo'; page('play'); };
 $('export').onclick = () => { const url = URL.createObjectURL(new Blob([JSON.stringify({formato:'quem-sou-eu',versao:1,data},null,2)],{type:'application/json'})); const link = document.createElement('a'); link.href = url; link.download = 'quem-sou-eu-backup.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000); };
 $('import').onchange = async e => { try { const file = e.target.files[0]; if (!file) return; if (file.size > 2000000) throw Error('Backup muito grande (máximo 2 MB).'); const raw = JSON.parse(await file.text()); if (raw.formato !== 'quem-sou-eu' || raw.versao !== 1) throw Error('Use um backup do Quem Sou Eu?'); const next = validate(raw.data); if (!confirm('Substituir a partida atual pelo backup?')) return; data = next; visible = false; resetTimer(); save(); render(); location.hash = '#jogo'; page('play'); } catch(err) { alert(err.message); } finally { e.target.value = ''; } };
+// partida pública aberta pela central: começa do zero com as identidades recebidas
+{
+  const pub = window.PartidaPublica?.receber('quem-sou-eu');
+  if (pub) {
+    try { data = validate({ config: pub.config, rounds: [null, null, null], index: 0, undo: [] }); visible = false; save(); PartidaPublica.aviso(`Partida pública “${pub.nome}” carregada. Bom jogo!`); }
+    catch (err) { PartidaPublica.aviso('Não foi possível abrir a partida pública: ' + err.message, true); }
+  }
+}
 render();
 route();
 addEventListener('hashchange', route);

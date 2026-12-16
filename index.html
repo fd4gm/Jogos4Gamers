@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="assets/css/theme.css">
 <link rel="stylesheet" href="assets/css/central.css">
 <script defer src="assets/js/central.js"></script>
+<script defer src="assets/js/partidas.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -66,8 +67,82 @@
 </article>
 
 </section>
+
+<section class="pp" aria-labelledby="ppTitle">
+  <div class="section-head">
+    <h1 id="ppTitle">Partidas públicas</h1>
+    <div class="pp-head-actions">
+      <button class="btn ghost icon" id="ppReload" type="button" aria-label="Atualizar lista" title="Atualizar lista">↻</button>
+      <button class="btn" id="ppNew" type="button">＋ Nova partida</button>
+    </div>
+  </div>
+  <p class="pp-intro">Toque em <b>Entrar</b> e digite a senha para abrir a partida neste aparelho.</p>
+  <ul class="pp-list" id="ppList"><li class="pp-empty">Carregando…</li></ul>
+</section>
 </main>
 <footer>O progresso de cada jogo fica salvo no navegador de cada aparelho.</footer>
 </div>
+
+<dialog id="ppEnter" aria-labelledby="ppEnterTitle">
+  <form id="ppEnterForm" novalidate>
+    <p class="pp-kicker">Entrar na partida</p>
+    <h2 id="ppEnterTitle"></h2>
+    <label class="pp-field">Senha
+      <input id="ppSenha" class="pp-senha" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="30" enterkeyhint="go" placeholder="EX.: QUEIJO">
+    </label>
+    <p class="pp-msg" id="ppEnterMsg" role="alert"></p>
+    <div class="pp-dialog-actions"><button class="btn" type="button" data-close>Cancelar</button><button class="btn primary" id="ppEnterOk" value="ok">Entrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="ppCreate" aria-labelledby="ppCreateTitle">
+  <div id="ppTokenBox">
+    <p class="pp-kicker">Publicar deste computador</p>
+    <h2 id="ppCreateTitle">Conectar ao GitHub (uma vez só)</h2>
+    <ol class="pp-steps">
+      <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → novo token (fine-grained)</a>, logado na conta dona do site.</li>
+      <li>Em <b>Repository access</b>, escolha <b>Only select repositories</b> → <b>Jogos4Gamers</b>.</li>
+      <li>Em <b>Permissions → Repository permissions</b>, ponha <b>Contents</b> em <b>Read and write</b>. Nada mais.</li>
+      <li>Gere, copie e cole aqui. Ele fica salvo só neste navegador.</li>
+    </ol>
+    <form id="ppTokenForm" novalidate>
+      <label class="pp-field">Token<input id="ppTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <p class="pp-msg" id="ppTokenMsg" role="alert"></p>
+      <div class="pp-dialog-actions"><button class="btn" type="button" data-close>Cancelar</button><button class="btn primary" value="ok">Salvar token</button></div>
+    </form>
+  </div>
+
+  <form id="ppCreateForm" novalidate hidden>
+    <p class="pp-kicker">Nova partida pública</p>
+    <h2>Criar e publicar</h2>
+    <label class="pp-field">Jogo<select id="ppJogo"></select></label>
+    <label class="pp-field">Nome da partida<input id="ppNome" maxlength="60" autocomplete="off" placeholder="Ex.: Episódio 12"></label>
+    <p class="pp-hint">Aparece como “Jogo - Nome” para todo mundo. Não coloque respostas no nome.</p>
+    <fieldset class="pp-field pp-origem">
+      <legend>Conteúdo</legend>
+      <label><input type="radio" name="ppOrigem" value="preparacao" checked> Preparação salva neste navegador</label>
+      <label><input type="radio" name="ppOrigem" value="arquivo"> Arquivo JSON (backup ou jogo exportado)</label>
+      <input type="file" id="ppArquivo" accept=".json,application/json" hidden>
+    </fieldset>
+    <p class="pp-resumo" id="ppResumo" aria-live="polite"></p>
+    <label class="pp-field">Senha
+      <span class="pp-row"><input id="ppNovaSenha" class="pp-senha" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="EX.: QUEIJO"><button class="btn" type="button" id="ppGerar">🎲 Gerar</button></span>
+    </label>
+    <p class="pp-hint">4 a 24 letras ou números. Pode repetir a senha de outra partida. Some sozinha em 14 dias (dá para renovar).</p>
+    <p class="pp-msg" id="ppCreateMsg" role="alert"></p>
+    <div class="pp-dialog-actions">
+      <button class="pp-link" type="button" id="ppEsquecer">Esquecer token</button>
+      <button class="btn" type="button" data-close>Cancelar</button><button class="btn primary" id="ppPublicar" value="ok">Publicar</button>
+    </div>
+  </form>
+
+  <div id="ppDone" hidden>
+    <p class="pp-kicker">Publicada!</p>
+    <h2 id="ppDoneTitle"></h2>
+    <p>No celular, abra a central, toque em <b>Entrar</b> nessa partida e use a senha:</p>
+    <p class="pp-big" id="ppDoneSenha"></p>
+    <div class="pp-dialog-actions"><button class="btn primary" type="button" id="ppDoneOk">Pronto</button></div>
+  </div>
+</dialog>
 </body>
 </html>

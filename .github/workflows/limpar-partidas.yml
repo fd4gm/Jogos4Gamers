@@ -1,0 +1,52 @@
+# Apaga as partidas públicas vencidas (14 dias sem renovar) do ramo "partidas"
+# e recria esse ramo com um único commit, para o histórico do repositório não crescer.
+# Roda todo dia no GitHub, sem depender de nenhum computador ligado.
+name: Limpar partidas públicas
+
+on:
+  schedule:
+    - cron: '23 6 * * *'   # 03:23 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: partidas-publicas
+
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Limpar e compactar o ramo partidas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git ls-remote --exit-code --heads "$url" partidas >/dev/null; then
+            echo "Nenhuma partida publicada ainda."
+            exit 0
+          fi
+          git clone --quiet --depth 1 --branch partidas "$url" dados
+          cd dados
+          head=$(git rev-parse HEAD)
+          node <<'JS'
+          const fs = require('fs');
+          const idx = fs.existsSync('index.json') ? JSON.parse(fs.readFileSync('index.json', 'utf8')) : { versao: 1, partidas: [] };
+          const agora = Date.now();
+          const vivas = (idx.partidas || []).filter(p => Date.parse(p.expira) > agora);
+          const ids = new Set(vivas.map(p => p.id));
+          let apagados = 0;
+          if (fs.existsSync('p')) for (const f of fs.readdirSync('p')) {
+            if (!ids.has(f.replace(/\.json$/, ''))) { fs.unlinkSync('p/' + f); apagados++; }
+          }
+          fs.writeFileSync('index.json', JSON.stringify({ versao: 1, partidas: vivas }, null, 1) + '\n');
+          console.log(`${vivas.length} partida(s) no ar, ${apagados} arquivo(s) apagado(s).`);
+          JS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --quiet --orphan compacto
+          git add -A
+          git commit --quiet -m "Partidas públicas: limpeza automática"
+          git push --quiet --force-with-lease=partidas:"$head" origin compacto:partidas
